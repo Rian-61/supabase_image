@@ -35,7 +35,7 @@ class _MyHomePageState extends State<MyHomePage> {
         final bytes = await picked.readAsBytes();
 
         await supabase.storage
-            .from('kampushub-images')
+            .from('bucket_images')
             .uploadBinary(
               filePath,
               bytes,
@@ -49,13 +49,13 @@ class _MyHomePageState extends State<MyHomePage> {
         final file = File(picked.path);
 
         await supabase.storage
-            .from('kampushub-images')
+            .from('bucket_images')
             .upload(filePath, file);
       }
 
       // Ambil public URL
       final publicUrl = supabase.storage
-          .from('kampushub-images')
+          .from('bucket_images')
           .getPublicUrl(filePath);
 
       if (mounted) {
