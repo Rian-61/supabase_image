@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -46,12 +45,19 @@ class _MyHomePageState extends State<MyHomePage> {
       } 
       // ===== ANDROID / IOS =====
       else {
-        final file = File(picked.path);
+      final bytes = await picked.readAsBytes();
 
-        await supabase.storage
-            .from('bucket_images')
-            .upload(filePath, file);
-      }
+      await supabase.storage
+          .from('bucket_images')
+          .uploadBinary(
+            filePath,
+            bytes,
+            fileOptions: FileOptions(
+              contentType: picked.mimeType ?? 'image/jpeg',
+            ),
+          );
+    }
+
 
       // Ambil public URL
       final publicUrl = supabase.storage
@@ -84,34 +90,50 @@ class _MyHomePageState extends State<MyHomePage> {
       appBar: AppBar(
         title: const Text('Supabase Image Upload'),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            if (_isUploading) const LinearProgressIndicator(),
-            const SizedBox(height: 16),
+      body: Center(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                if (_isUploading) ...[
+                  const LinearProgressIndicator(),
+                  const SizedBox(height: 16),
+                ],
 
-            ElevatedButton(
-              onPressed:
-                  _isUploading ? null : _pickAndUploadToPublicBucket,
-              child: const Text('Pilih & Upload Gambar'),
+                ElevatedButton(
+                  onPressed: _isUploading ? null : _pickAndUploadToPublicBucket,
+                  child: const Text('Pilih & Upload Gambar'),
+                ),
+
+                const SizedBox(height: 24),
+
+                if (_publicImageUrl != null) ...[
+                  const Text(
+                    'Gambar dari Public URL:',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+
+                  Image.network(
+                    _publicImageUrl!,
+                    width: 300,
+                    fit: BoxFit.contain,
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  SelectableText(
+                    _publicImageUrl!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ],
+              ],
             ),
-
-            const SizedBox(height: 24),
-
-            if (_publicImageUrl != null) ...[
-              const Text('Gambar dari Public URL:'),
-              const SizedBox(height: 8),
-              Expanded(
-                child: Image.network(_publicImageUrl!),
-              ),
-              const SizedBox(height: 8),
-              SelectableText(
-                _publicImageUrl!,
-                style: const TextStyle(fontSize: 12),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );
